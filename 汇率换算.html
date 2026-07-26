@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人民币 ⇄ 韩元 汇率换算</title>
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --text: #1f2430;
+    --sub: #8a90a2;
+    --accent: #d7263d;   /* 人民币红 */
+    --accent2: #003478;  /* 韩国蓝 */
+    --border: #e6e8ef;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: var(--card);
+    width: 100%;
+    max-width: 380px;
+    border-radius: 20px;
+    padding: 26px 24px 22px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.08);
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .rate-line {
+    text-align: center;
+    font-size: 13px;
+    color: var(--sub);
+    margin-bottom: 20px;
+  }
+  .field {
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    transition: border-color .15s;
+  }
+  .field:focus-within { border-color: var(--accent2); }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--sub);
+    margin-bottom: 4px;
+  }
+  .field .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .field .flag { font-size: 22px; }
+  .field input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 24px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--text);
+    width: 100%;
+    min-width: 0;
+  }
+  .field .code { font-size: 14px; color: var(--sub); font-weight: 600; }
+
+  .swap-wrap { text-align: center; margin: 8px 0; }
+  .swap {
+    border: none;
+    background: var(--bg);
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    transition: transform .2s, background .15s;
+  }
+  .swap:hover { background: #eceef5; transform: rotate(180deg); }
+
+  .settings {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .settings label { font-size: 12px; color: var(--sub); }
+  .settings .rate-input {
+    display: flex; align-items: center; gap: 8px; margin-top: 6px;
+  }
+  .settings input {
+    flex: 1;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+    outline: none;
+  }
+  .settings input:focus { border-color: var(--accent2); }
+  .btn {
+    border: none;
+    background: var(--accent2);
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { opacity: .9; }
+  .btn.secondary { background: #eceef5; color: var(--text); }
+  .hint { font-size: 11px; color: var(--sub); margin-top: 8px; line-height: 1.5; }
+  .quick { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  .quick button {
+    border:1px solid var(--border); background:#fff; color:var(--sub);
+    border-radius:20px; padding:5px 11px; font-size:12px; cursor:pointer;
+  }
+  .quick button:hover { border-color: var(--accent2); color: var(--accent2); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>韩元 ⇄ 人民币</h1>
+    <div class="rate-line" id="rateLine">1 CNY ≈ — KRW</div>
+
+    <div class="field">
+      <label>韩元 KRW</label>
+      <div class="row">
+        <span class="flag">🇰🇷</span>
+        <input id="krw" type="text" inputmode="decimal" placeholder="0">
+        <span class="code">원</span>
+      </div>
+    </div>
+
+    <div class="swap-wrap">
+      <button class="swap" id="swap" title="以人民币为准输入">⇅</button>
+    </div>
+
+    <div class="field">
+      <label>人民币 CNY</label>
+      <div class="row">
+        <span class="flag">🇨🇳</span>
+        <input id="cny" type="text" inputmode="decimal" placeholder="0" value="100">
+        <span class="code">元</span>
+      </div>
+    </div>
+
+    <div class="quick" id="quick"></div>
+
+    <div class="settings">
+      <label>汇率设置（1 人民币 = ? 韩元）</label>
+      <div class="rate-input">
+        <input id="rate" type="text" inputmode="decimal" value="192">
+        <button class="btn secondary" id="refresh">获取实时</button>
+      </div>
+      <div class="hint" id="hint">
+        当前为手动汇率。点“获取实时”可尝试联网更新（需网络）。
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const cnyEl   = document.getElementById('cny');
+  const krwEl   = document.getElementById('krw');
+  const rateEl  = document.getElementById('rate');
+  const rateLine= document.getElementById('rateLine');
+  const hint    = document.getElementById('hint');
+  const quick   = document.getElementById('quick');
+  const DEFAULT_RATE = 192;
+
+  // 读取本地保存的汇率
+  const saved = parseFloat(localStorage.getItem('cny_krw_rate'));
+  if (saved && saved > 0) rateEl.value = saved;
+
+  function rate() {
+    const r = parseFloat(rateEl.value);
+    return (r && r > 0) ? r : DEFAULT_RATE;
+  }
+  function fmt(n, dec) {
+    if (!isFinite(n)) return '';
+    return n.toLocaleString('zh-CN', { maximumFractionDigits: dec });
+  }
+  function updateRateLine() {
+    rateLine.textContent = `1 CNY ≈ ${fmt(rate(), 2)} KRW　·　1 KRW ≈ ${fmt(1/rate(), 4)} CNY`;
+  }
+  function fromCNY() {
+    const v = parseFloat(cnyEl.value.replace(/,/g,''));
+    krwEl.value = isFinite(v) ? fmt(v * rate(), 0) : '';
+  }
+  function fromKRW() {
+    const v = parseFloat(krwEl.value.replace(/,/g,''));
+    cnyEl.value = isFinite(v) ? fmt(v / rate(), 2) : '';
+  }
+
+  cnyEl.addEventListener('input', fromCNY);
+  krwEl.addEventListener('input', fromKRW);
+  rateEl.addEventListener('input', () => {
+    localStorage.setItem('cny_krw_rate', rate());
+    updateRateLine();
+    fromCNY();
+  });
+
+  document.getElementById('swap').addEventListener('click', () => {
+    // 交换：把韩元框的值当作基准反算
+    if (krwEl.value) fromKRW(); else fromCNY();
+    krwEl.focus();
+  });
+
+  // 快捷金额
+  [10, 50, 100, 500, 1000].forEach(a => {
+    const b = document.createElement('button');
+    b.textContent = '¥' + a;
+    b.onclick = () => { cnyEl.value = a; fromCNY(); };
+    quick.appendChild(b);
+  });
+
+  // 尝试联网获取实时汇率
+  document.getElementById('refresh').addEventListener('click', async () => {
+    hint.textContent = '正在获取实时汇率…';
+    const apis = [
+      'https://open.er-api.com/v6/latest/CNY',
+      'https://api.exchangerate-api.com/v4/latest/CNY'
+    ];
+    for (const url of apis) {
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const r = (data.rates && data.rates.KRW);
+        if (r && r > 0) {
+          rateEl.value = r.toFixed(2);
+          localStorage.setItem('cny_krw_rate', r);
+          updateRateLine();
+          fromCNY();
+          const t = data.time_last_update_utc || data.date || '';
+          hint.textContent = '已更新实时汇率' + (t ? '（' + t + '）' : '');
+          return;
+        }
+      } catch (e) { /* 尝试下一个 */ }
+    }
+    hint.textContent = '获取失败，请检查网络，或手动输入汇率。';
+  });
+
+  updateRateLine();
+  fromCNY();
+})();
+</script>
+</body>
+</html>
