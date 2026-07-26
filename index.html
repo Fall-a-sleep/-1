@@ -2,8 +2,16 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>人民币 ⇄ 韩元 汇率换算</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>韩元 ⇄ 人民币 汇率换算</title>
+<meta name="theme-color" content="#003478">
+<meta name="description" content="人民币与韩元快速汇率换算，支持离线使用">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="汇率换算">
 <style>
   :root {
     --bg: #f5f6fa;
@@ -254,6 +262,14 @@
   updateRateLine();
   fromCNY();
 })();
+</script>
+<script>
+  // 注册 Service Worker，实现离线可用
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
